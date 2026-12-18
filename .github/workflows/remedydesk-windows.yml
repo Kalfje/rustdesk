@@ -65,11 +65,17 @@ jobs:
           version: ${{ env.LLVM_VERSION }}
 
       - name: Install flutter
-        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
-        with:
-          channel: "stable"
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          architecture: x64
+        shell: pwsh
+        run: |
+          $v = "${{ env.FLUTTER_VERSION }}"
+          $base = "C:/hostedtoolcache/windows/flutter"
+          New-Item -ItemType Directory -Force -Path $base | Out-Null
+          Invoke-WebRequest -Uri "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_$v-stable.zip" -OutFile "$env:RUNNER_TEMP/flutter.zip"
+          tar -xf "$env:RUNNER_TEMP/flutter.zip" -C $base
+          Rename-Item "$base/flutter" "stable-$v-x64"
+          git config --global --add safe.directory '*'
+          "$base/stable-$v-x64/bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "FLUTTER_ROOT=$base/stable-$v-x64" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Replace engine with rustdesk custom flutter engine
         run: |
