@@ -1,0 +1,19 @@
+{
+  "override-settings": {
+    "custom-rendezvous-server": "rust.baillieu.be",
+    "relay-server": "rust.baillieu.be",
+    "api-server": "https://rust.baillieu.be",
+    "key": "tkGKbZd8Q+YBCk6+F2NZyfTG4U19dtu3YSAAJ+1YOgA=",
+    "verification-method": "use-permanent-password",
+    "approve-mode": "password",
+    "enable-lan-discovery": "N"
+  },
+  "default-settings": {},
+  "builtin-settings": {
+    "hide-server-settings": "Y",
+    "hide-proxy-settings": "Y",
+    "hide-websocket-settings": "Y",
+    "hide-help-cards": "Y",
+    "hide-powered-by-me": "Y"
+  }
+}

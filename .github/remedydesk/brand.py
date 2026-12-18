@@ -3,7 +3,7 @@
 Leest .github/remedydesk/server.env en past aan:
 - standaard ID-/relayserver en publieke sleutel  (libs/hbb_common/src/config.rs)
 - programmanaam RemedyDesk                        (idem; daardoor ook geen update-check naar rustdesk.com)
-- geen fallback naar admin.rustdesk.com           (src/common.rs)
+- API-server is de eigen server i.p.v. admin.rustdesk.com (src/common.rs)
 Stopt met een fout als een vervanging niet lukt, zodat er nooit een half aangepaste build komt.
 """
 import pathlib, re, sys
@@ -16,10 +16,13 @@ for line in (root / ".github/remedydesk/server.env").read_text().splitlines():
         k, v = line.split("=", 1)
         env[k.strip()] = v.strip()
 host, key, name = env.get("RD_HOST", ""), env.get("RD_KEY", ""), env.get("RD_NAME", "RemedyDesk")
+api = env.get("RD_API", "")
 if not re.fullmatch(r"[A-Za-z0-9.-]+", host):
     sys.exit("RD_HOST ongeldig")
 if not re.fullmatch(r"[A-Za-z0-9+/]{43}=", key):
     sys.exit("RD_KEY ontbreekt of is ongeldig (verwacht: inhoud van id_ed25519.pub)")
+if not re.fullmatch(r"https://[A-Za-z0-9.-]+", api):
+    sys.exit("RD_API ongeldig")
 if not re.fullmatch(r"[A-Za-z][A-Za-z0-9]{2,30}", name):
     sys.exit("RD_NAME ongeldig")
 
@@ -42,5 +45,5 @@ sub(cfg, r'pub static ref APP_NAME: RwLock<String> = RwLock::new\("RustDesk"\.to
     f'pub static ref APP_NAME: RwLock<String> = RwLock::new("{name}".to_owned());')
 sub(cfg, r'pub static ref PROD_RENDEZVOUS_SERVER: RwLock<String> = RwLock::new\("".to_owned\(\)\);',
     f'pub static ref PROD_RENDEZVOUS_SERVER: RwLock<String> = RwLock::new("{host}".to_owned());')
-sub("src/common.rs", r'"https://admin\.rustdesk\.com"\.to_owned\(\)\n\}', '"".to_owned()\n}')
+sub("src/common.rs", r'"https://admin\.rustdesk\.com"\.to_owned\(\)\n\}', f'"{api}".to_owned()\n}}')
 print(f"RemedyDesk-instellingen ingebakken: {name} -> {host}")

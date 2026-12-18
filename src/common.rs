@@ -2351,6 +2351,7 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 }
 
 pub fn load_custom_client() {
+    load_remedydesk_config();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
@@ -3802,5 +3803,49 @@ mod tests {
     #[tokio::test]
     async fn test_ipv6_route_probe_does_not_wait_on_the_network() {
         assert!(hbb_common::timeout(1_000, test_bind_ipv6()).await.is_ok());
+    }
+}
+
+fn load_remedydesk_config() {
+    let Ok(data) = serde_json::from_str::<serde_json::Value>(include_str!("../res/remedydesk.json"))
+    else {
+        log::error!("Failed to parse RemedyDesk config");
+        return;
+    };
+    let mut map_display_settings = HashMap::new();
+    for s in keys::KEYS_DISPLAY_SETTINGS {
+        map_display_settings.insert(s.replace("_", "-"), s);
+    }
+    let mut map_local_settings = HashMap::new();
+    for s in keys::KEYS_LOCAL_SETTINGS {
+        map_local_settings.insert(s.replace("_", "-"), s);
+    }
+    let mut map_settings = HashMap::new();
+    for s in keys::KEYS_SETTINGS {
+        map_settings.insert(s.replace("_", "-"), s);
+    }
+    let mut map_buildin_settings = HashMap::new();
+    for s in keys::KEYS_BUILDIN_SETTINGS {
+        map_buildin_settings.insert(s.replace("_", "-"), s);
+    }
+    for (section, is_override) in [("default-settings", false), ("override-settings", true)] {
+        if let Some(settings) = data.get(section) {
+            read_custom_client_advanced_settings(
+                settings.clone(),
+                &map_display_settings,
+                &map_local_settings,
+                &map_settings,
+                &map_buildin_settings,
+                is_override,
+            );
+        }
+    }
+    if let Some(builtin) = data.get("builtin-settings").and_then(|v| v.as_object()) {
+        let mut buildin_settings = config::BUILTIN_SETTINGS.write().unwrap();
+        for (k, v) in builtin {
+            if let Some(v) = v.as_str() {
+                buildin_settings.insert(k.to_owned(), v.to_owned());
+            }
+        }
     }
 }
