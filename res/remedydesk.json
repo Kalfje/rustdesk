@@ -8,7 +8,9 @@
     "approve-mode": "password",
     "enable-lan-discovery": "N"
   },
-  "default-settings": {},
+  "default-settings": {
+    "theme": "dark"
+  },
   "builtin-settings": {
     "hide-network-settings": "Y",
     "hide-server-settings": "Y",
